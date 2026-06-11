@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:calender_sheduler/const/colors.dart';
-import 'package:drift/drift.dart' hide Column; // Drift의 Column과 Flutter의 Column 충돌 방지
 import 'package:calender_sheduler/database/drift_database.dart';
+import 'package:drift/drift.dart' hide Column;
 
 class ScheduleBottomSheet extends StatefulWidget {
   final DateTime selectedDate;
@@ -18,123 +18,77 @@ class ScheduleBottomSheet extends StatefulWidget {
 class _ScheduleBottomSheetState extends State<ScheduleBottomSheet> {
   final GlobalKey<FormState> formKey = GlobalKey();
 
-  String? content;
   int startTime = 9;
   int endTime = 18;
-  double totalAmount = 5.0;
+  String? content;
+  int totalAmount = 10; // 기본 총 분량 설정
 
   @override
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
 
     return GestureDetector(
-      onTap: () {
-        FocusScope.of(context).requestFocus(FocusNode());
-      },
+      onTap: () => FocusScope.of(context).unfocus(),
       child: SafeArea(
         child: Container(
-          height: MediaQuery.of(context).size.height / 2 + bottomInset,
           color: Colors.white,
+          height: MediaQuery.of(context).size.height / 2 + bottomInset,
           child: Padding(
-            padding: EdgeInsets.only(left: 16.0, right: 16.0, top: 16.0, bottom: bottomInset + 16.0),
+            padding: EdgeInsets.only(left: 16.0, right: 16.0, bottom: bottomInset),
             child: Form(
               key: formKey,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  const SizedBox(height: 16.0),
                   const Text(
-                    '새 마감 일정 추가',
+                    '새로운 마감 일정 등록',
                     style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 16.0),
-
+                  // 1. 과목 이름 입력창
                   TextFormField(
-                    onSaved: (String? val) {
-                      content = val;
-                    },
-                    validator: (String? val) {
-                      if (val == null || val.isEmpty) {
-                        return '과목이나 시험 명을 입력해주세요!';
-                      }
+                    decoration: const InputDecoration(
+                      labelText: '시험 과목 또는 일정 이름',
+                      border: OutlineInputBorder(),
+                    ),
+                    validator: (val) {
+                      if (val == null || val.isEmpty) return '내용을 입력해 주세요.';
                       return null;
                     },
-                    decoration: InputDecoration(
-                      labelText: '과목 / 마감 목표 이름',
-                      hintText: '예: 플러터 기말고사, SQL 과제 제출',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8.0),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 20.0),
-
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text(
-                        '📚 총 공부 분량',
-                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
-                      ),
-                      Text(
-                        '${totalAmount.toInt()} 단원 (페이지)',
-                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: PRIMARY_COLOR),
-                      ),
-                    ],
-                  ),
-                  Slider(
-                    value: totalAmount,
-                    min: 1.0,
-                    max: 20.0,
-                    divisions: 19,
-                    activeColor: PRIMARY_COLOR,
-                    inactiveColor: Colors.grey[200],
-                    onChanged: (double value) {
-                      setState(() {
-                        totalAmount = value;
-                      });
-                    },
+                    onSaved: (val) => content = val,
                   ),
                   const SizedBox(height: 16.0),
-
+                  // 2. 총 목표 분량 입력창
+                  TextFormField(
+                    decoration: const InputDecoration(
+                      labelText: '총 목표 분량 (단원/페이지 수)',
+                      border: OutlineInputBorder(),
+                    ),
+                    keyboardType: TextInputType.number,
+                    initialValue: '10',
+                    validator: (val) {
+                      if (val == null || val.isEmpty) return '목표 분량을 입력해 주세요.';
+                      if (int.tryParse(val) == null) return '숫자만 입력 가능합니다.';
+                      return null;
+                    },
+                    onSaved: (val) => totalAmount = int.parse(val!),
+                  ),
+                  const SizedBox(height: 16.0),
+                  // 3. 등록 버튼
                   Row(
                     children: [
                       Expanded(
-                        child: TextFormField(
-                          initialValue: '9',
-                          keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(labelText: '시작 시간 (시)'),
-                          onSaved: (val) => startTime = int.parse(val!),
-                        ),
-                      ),
-                      const SizedBox(width: 16.0),
-                      Expanded(
-                        child: TextFormField(
-                          initialValue: '18',
-                          keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(labelText: '마감 시간 (시)'),
-                          onSaved: (val) => endTime = int.parse(val!),
+                        child: ElevatedButton(
+                          onPressed: onSavePressed,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: PRIMARY_COLOR,
+                            foregroundColor: Colors.white,
+                          ),
+                          child: const Text('등록하기'),
                         ),
                       ),
                     ],
-                  ),
-                  const Spacer(),
-
-                  SizedBox(
-                    width: double.infinity,
-                    height: 50,
-                    child: ElevatedButton(
-                      onPressed: onSavePressed,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: PRIMARY_COLOR,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8.0),
-                        ),
-                      ),
-                      child: const Text(
-                        '압박 시뮬레이션 시작',
-                        style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
-                      ),
-                    ),
                   ),
                 ],
               ),
@@ -145,41 +99,33 @@ class _ScheduleBottomSheetState extends State<ScheduleBottomSheet> {
     );
   }
 
+  // 💡 [핵심 교정] 입력받은 데이터를 새로 만든 진짜 로컬 DB 테이블 칸에 꽂아 넣는 로직
   void onSavePressed() async {
     if (formKey.currentState!.validate()) {
       formKey.currentState!.save();
 
       try {
-        // 💡 부모 Context의 상태를 직접 안전하게 캐스팅하여 호출함으로써 타겟 에러를 완전히 지워버립니다.
-        final homeState = context.findAncestorStateOfType<State<StatefulWidget>>();
-        dynamic database;
+        // 전역 혹은 상위 화면에 열려있는 진짜 로컬 데이터베이스 가져오기
+        final database = LocalDatabase();
 
-        if (homeState != null) {
-          try {
-            database = (homeState as dynamic).database;
-          } catch (_) {}
-        }
-
-        if (database != null) {
-          await database.createSchedule(
-            SchedulesCompanion(
-              content: Value(content!),
-              amount: Value(totalAmount.toInt()),
-              date: Value(widget.selectedDate),
-              startTime: Value(startTime),
-              endTime: Value(endTime),
-            ),
-          );
-        }
-
-        Navigator.of(context).pop();
-
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('"$content" 마감 일정이 저장되었습니다! (${totalAmount.toInt()}단원 압박 시작)')),
+        // 💡 중요: 생성할 때 currentAmount를 0으로 명확하게 초기화해서 새 방에 집어넣습니다!
+        await database.createSchedule(
+          SchedulesCompanion(
+            content: Value(content!),
+            amount: Value(totalAmount),
+            currentAmount: const Value(0), // 👈 처음 등록할 땐 완료 분량 0단원부터 시작!
+            date: Value(widget.selectedDate),
+            startTime: Value(startTime),
+            endTime: Value(endTime),
+          ),
         );
+
+        if (mounted) {
+          Navigator.of(context).pop(); // 정상 등록되면 입력창 닫기
+        }
       } catch (e) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('저장 오류 발생: $e')),
+          SnackBar(content: Text('데이터베이스 저장 실패: $e')),
         );
       }
     }
